@@ -72,6 +72,20 @@
       when: not miarecweb_app_dir_exists.stat.exists
 
 
+    # A source package unpacks to miarecweb-<version>. When that directory is missing, the package is
+    # of another version than miarecweb_version, which a local package makes easy to get wrong.
+    - name: Check that the package unpacked to the directory of miarecweb_version
+      stat:
+        path: "{{ _extract_dir.path }}/miarecweb-{{ miarecweb_version }}"
+      register: _miarecweb_unpacked_dir
+
+    - name: Fail when the package is of another version than miarecweb_version
+      fail:
+        msg: >-
+          The package didn't unpack to 'miarecweb-{{ miarecweb_version }}'.
+          Set 'miarecweb_version' to the version of the package that is installed.
+      when: not _miarecweb_unpacked_dir.stat.exists
+
     - name: Move app directory to releases folder
       command: mv "{{ _extract_dir.path }}/miarecweb-{{ miarecweb_version }}" "{{ ansible_facts['deploy_helper']['new_release_path'] }}/app"
       args:

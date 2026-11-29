@@ -22,11 +22,11 @@ Without the variable, the role downloads the package as before.
 
 * **Who is affected**: only playbooks that set `miarecweb_local_tarball`.
 * **Who is not affected**: every existing deployment. The variable is empty by default, and the download step is unchanged.
-* **Conditions**: the file must be named `miarecweb-<miarecweb_version>.tar.gz`. The role stops before it changes anything when the name doesn't carry the version it was told to install.
+* **Conditions**: `miarecweb_version` must be the version of the package in the file. The file itself can have any name. The role stops with a message that says so when the two don't match.
 
 ---
 
 ## 🔧 Implementation notes
 
-* The package unpacks to a directory named after its version, and the file name is the only place the role can read that version before the copy. That's why a mismatch is refused up front and not left to fail in a later step.
+* The package unpacks to a directory named after its version. The role checks for that directory after it unpacks the package, for a downloaded package as well as a local one.
 * Only the `default` Molecule scenario takes a local package, through `MOLECULE_MIARECWEB_LOCAL_TARBALL`. The other scenarios keep installing a published release.

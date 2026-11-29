@@ -225,8 +225,8 @@ miarecweb_tarball_file: "miarecweb-{{ miarecweb_version }}.tar.gz"
 # When set, the role copies this file to the host and doesn't download from
 # `miarecweb_download_base_url`. Use it to install a build that isn't published,
 # for example to test a package before a release.
-# The file must be named as `miarecweb_tarball_file`, because the name carries
-# the version the package unpacks to.
+# The file can have any name. `miarecweb_version` must be the version of the
+# package in it, because the package unpacks to `miarecweb-<version>`.
 miarecweb_local_tarball: ""
 
 # Directory where to download miarecweb files
