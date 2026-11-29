@@ -7,6 +7,7 @@
 
     - set_fact:
         miarecweb_version: "{{ lookup('env', 'MIARECWEB_VERSION') }}"
+        miarecweb_local_tarball: "{{ lookup('env', 'MIARECWEB_LOCAL_TARBALL') }}"
         miarecweb_secret: "{{ lookup('env', 'MIARECWEB_SECRET') }}"
         python_version: "{{ lookup('env', 'PYTHON_VERSION') }}"
 

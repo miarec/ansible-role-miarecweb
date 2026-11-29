@@ -221,6 +221,14 @@ miarecweb_celery_worker_proc_alive_timeout: 60
 miarecweb_download_base_url: "https://miarec-download.s3.amazonaws.com"
 miarecweb_tarball_file: "miarecweb-{{ miarecweb_version }}.tar.gz"
 
+# Path on the Ansible controller of a miarecweb source package (sdist) to install.
+# When set, the role copies this file to the host and doesn't download from
+# `miarecweb_download_base_url`. Use it to install a build that isn't published,
+# for example to test a package before a release.
+# The file can have any name. `miarecweb_version` must be the version of the
+# package in it, because the package unpacks to `miarecweb-<version>`.
+miarecweb_local_tarball: ""
+
 # Directory where to download miarecweb files
 miarecweb_download_dir: /tmp
 

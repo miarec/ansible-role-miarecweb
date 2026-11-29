@@ -52,6 +52,7 @@ MOLECULE_DISTRO=ubuntu2404 uv run molecule login
 ### Available Molecule Environment Variables
 - `MOLECULE_DISTRO`: OS container (ubuntu2204, ubuntu2404, rockylinux8, rockylinux9, rhel8, rhel9)
 - `MOLECULE_MIARECWEB_VERSION`: Version to install (default: 2026.1.11.210+g63303e2)
+- `MOLECULE_MIARECWEB_LOCAL_TARBALL`: Absolute path of a local miarecweb source package to install in place of the published one (default scenario only; `MOLECULE_MIARECWEB_VERSION` must be the version of that package)
 - `MOLECULE_MIARECWEB_SECRET`: Secret key (default: secret)
 - `MOLECULE_PYTHON_VERSION`: Python version to install/use (default: 3.12)
 - `MOLECULE_ANSIBLE_VERBOSITY`: 0-3 (default: 0)
