@@ -13,6 +13,17 @@
     msg: Parameter 'miarecweb_version' must be provided. Specify the version to install (e.g., '2026.1.11.210+g63303e2').
   when: not miarecweb_version
 
+# The package unpacks to miarecweb-<version>, and the file name is the only place the version of a
+# local package can be read before it is copied to the host.
+- name: Check that miarecweb_local_tarball is the package of miarecweb_version.
+  fail:
+    msg: >-
+      Parameter 'miarecweb_local_tarball' must point to a file named '{{ miarecweb_tarball_file }}',
+      the source package of version {{ miarecweb_version }}.
+  when:
+    - miarecweb_local_tarball | length > 0
+    - miarecweb_local_tarball | basename != miarecweb_tarball_file
+
 - name: Check for miarecweb_secret variable.
   fail:
     msg: Parameter 'miarecweb_secret' must be provided.

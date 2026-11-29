@@ -37,7 +37,18 @@
       until: _miarecweb_download is succeeded
       retries: 3
       delay: 10
-      when: not miarecweb_app_dir_exists.stat.exists
+      when:
+        - not miarecweb_app_dir_exists.stat.exists
+        - miarecweb_local_tarball | length == 0
+
+    - name: Copy miarecweb tarball from the Ansible controller
+      copy:
+        src: "{{ miarecweb_local_tarball }}"
+        dest: "{{ miarecweb_download_dir }}/{{ miarecweb_tarball_file }}"
+        mode: '0644'
+      when:
+        - not miarecweb_app_dir_exists.stat.exists
+        - miarecweb_local_tarball | length > 0
 
     # unarchive must change the permissions of the destination folder when mode parameter is supplied.
     # But it behaves differently with tar.gz and zip archives.

@@ -7,6 +7,7 @@ Role Variables
 --------------
 
 - `miarecweb_version`: The version of miarecweb files to install
+- `miarecweb_local_tarball`: Path on the Ansible controller of a miarecweb source package to install (default: empty). When set, the role copies this file to the host and doesn't download the package. The file must be named `miarecweb-<miarecweb_version>.tar.gz`. Use it to install a build that isn't published.
 - `miarecweb_upgrade_db`: Option to upgrade database layout during installation (default: yes). This option is useful when multiple web application servers are deployed behind load balancer. When upgrading many web servers, it is enough to run database layout only once. But it is ok to run it multiple times as well.
 - `miarecweb_install_apache`: Option to configure apache (default: yes). When using decoupled architecture, set this option to 'yes' for web hosts, and to 'no' for celery worker hosts.
 - `miarecweb_install_celeryd`: Option to install celery worker (default: yes). When using decoupled architecture, set this option to 'no' for web hosts, and to 'yes' for celery worker hosts.
