@@ -31,6 +31,12 @@
         url: "{{ miarecweb_download_base_url }}/{{ miarecweb_tarball_file | replace('+', '%2b') }}"
         dest: "{{ miarecweb_download_dir }}/{{ miarecweb_tarball_file }}"
         mode: '0644'
+        # get_url's default, 10 s, can be too short for a slow TLS handshake.
+        timeout: 30
+      register: _miarecweb_download
+      until: _miarecweb_download is succeeded
+      retries: 3
+      delay: 10
       when: not miarecweb_app_dir_exists.stat.exists
 
     # unarchive must change the permissions of the destination folder when mode parameter is supplied.

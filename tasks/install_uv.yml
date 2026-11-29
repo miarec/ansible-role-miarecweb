@@ -101,12 +101,23 @@
         url: "{{ _uv_archive_url }}"
         dest: "{{ _uv_archive_path }}"
         mode: "0644"
+        # get_url's default, 10 s, can be too short for a slow TLS handshake.
+        timeout: 30
+      register: _uv_archive_download
+      until: _uv_archive_download is succeeded
+      retries: 3
+      delay: 10
 
     - name: uv | Download uv checksum
       ansible.builtin.get_url:
         url: "{{ _uv_checksum_url }}"
         dest: "{{ _uv_checksum_path }}"
         mode: "0644"
+        timeout: 30
+      register: _uv_checksum_download
+      until: _uv_checksum_download is succeeded
+      retries: 3
+      delay: 10
       when: uv_verify_checksum | bool
 
     - name: uv | Read expected checksum
