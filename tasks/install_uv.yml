@@ -15,6 +15,13 @@
     fail_msg: "uv_version must be set and match X.Y.Z (example: '0.12.3') without a leading 'v'."
   tags: uv
 
+# Otherwise, every run would reinstall a uv that is too old.
+- name: uv | Validate that uv_version is not lower than miarecweb_uv_min_version
+  ansible.builtin.assert:
+    that: uv_version is version(miarecweb_uv_min_version, '>=')
+    fail_msg: "uv_version ({{ uv_version }}) must not be lower than miarecweb_uv_min_version ({{ miarecweb_uv_min_version }})."
+  tags: uv
+
 - name: uv | Determine architecture
   ansible.builtin.set_fact:
     _uv_architecture: >-
@@ -75,7 +82,7 @@
 
 - name: uv | Determine whether installation is needed
   ansible.builtin.set_fact:
-    _uv_install_needed: "{{ (not _uv_binaries_stat.stat.exists) or (_uv_installed_version != uv_version) }}"
+    _uv_install_needed: "{{ (not _uv_binaries_stat.stat.exists) or (_uv_installed_version is version(miarecweb_uv_min_version, '<')) }}"
   tags: uv
 
 - name: uv | Install or upgrade uv

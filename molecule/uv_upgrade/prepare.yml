@@ -9,6 +9,8 @@
       set_fact:
         miarecweb_install_uv: true
         uv_version: "{{ lookup('env', 'UV_OLD_VERSION') }}"
+        # The role refuses to install a version lower than the minimum.
+        miarecweb_uv_min_version: "{{ lookup('env', 'UV_OLD_VERSION') }}"
         uv_install_dir: "{{ lookup('env', 'UV_INSTALL_DIR') }}"
         uv_download_base_url: "https://github.com/astral-sh/uv/releases/download"
         uv_verify_checksum: true
