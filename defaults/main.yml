@@ -151,8 +151,15 @@ miarecweb_force_https: true
 # Install uv binaries from official GitHub releases (no remote install scripts)
 miarecweb_install_uv: true
 
-# Version of uv to install (format: "0.12.3", no leading "v")
-uv_version: "0.9.22"
+# Version of uv to install when uv is missing or older than miarecweb_uv_min_version
+# (format: "0.12.3", no leading "v")
+uv_version: "0.13.10"
+
+# Minimum version of uv. An installed uv of this version or later is left as is.
+# An older one is replaced with uv_version, which can't be lower than this version.
+# uv 0.13.4 removes the emSign ECC Root CA - G3 root (GHSA-hq85-5cpj-mr62), and
+# uv 0.13.5 also rejects the eMudhra intermediate certificates with compromised keys.
+miarecweb_uv_min_version: "0.13.5"
 
 # Directory to install uv binaries to
 uv_install_dir: /usr/local/bin
