@@ -24,6 +24,15 @@
   when:
     - miarecweb_secret is search("%") or miarecweb_db_password is search("%")
 
+# A login without a password, or the reverse, would leave the page
+# /create_admin_account open without a word.
+- name: Check that the first administrator has both a login and a password
+  fail:
+    msg: >-
+      Set both 'miarecweb_root_user_login' and 'miarecweb_root_user_password',
+      or leave both empty.
+  when: (miarecweb_root_user_login is truthy) != (miarecweb_root_user_password is truthy)
+
 # ---------------------------------------------
 # Validate TLS configuration requirements
 # When TLS is enabled with client certificates, the celery user

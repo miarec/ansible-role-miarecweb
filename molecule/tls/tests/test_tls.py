@@ -219,3 +219,10 @@ def test_alembic_with_tls(host):
     assert result.rc == 0, f"Alembic failed to connect with TLS: {result.stderr}"
     assert "(head)" in result.stdout or "head" in result.stdout.lower(), \
         f"Database not at head revision: {result.stdout}"
+
+
+def test_create_admin_account_page_is_open_without_the_variables(host):
+    """This scenario sets no login and no password, so the role creates no user and the setup page stays open."""
+    result = host.run("curl -sk -o /dev/null -w '%{http_code}' https://localhost/create_admin_account")
+    assert result.rc == 0, f"curl failed: {result.stderr}"
+    assert result.stdout == "200", f"The setup page answered {result.stdout}"

@@ -1,0 +1,76 @@
+---
+# Create the first root administrator with the application's own command, so
+# that the page /create_admin_account is closed before anyone can open it.
+#
+# 1. Read the command's options. Whether it can force a password change
+#    depends on the MiaRec Web version.
+# 2. Run the command. It changes nothing when a user with the login exists.
+# 3. Warn when the user was created without the forced password change that
+#    the variables ask for.
+#
+# The tasks run on one host of the play, like the database layout upgrade:
+# the user is in the database, which all hosts share.
+
+- name: Read the options of miarec-create-root-user
+  command:
+    argv:
+      - "{{ ansible_facts['deploy_helper']['new_release_path'] }}/pyenv/bin/miarec-create-root-user"
+      - --help
+  register: _miarecweb_create_root_user_help
+  changed_when: false
+  run_once: true
+
+# The password is an argument of the command, so no_log keeps the command line
+# and its output out of the Ansible output and logs. When the command fails,
+# the rescue task shows its error message with the password masked.
+- name: Create the first administrator
+  run_once: true
+  block:
+    # --no-must-change-password goes only to a command that knows it. An older
+    # command never forces a password change, so it needs no option for that.
+    - name: Run miarec-create-root-user
+      command:
+        argv: >-
+          {{
+            [
+              ansible_facts['deploy_helper']['new_release_path'] ~ '/pyenv/bin/miarec-create-root-user',
+              '--config-file=' ~ ansible_facts['deploy_helper']['new_release_path'] ~ '/production.ini',
+              '--user=' ~ miarecweb_root_user_login,
+              '--password=' ~ miarecweb_root_user_password,
+              '--skip-if-exists',
+            ]
+            + (
+              ['--no-must-change-password']
+              if (
+                not (miarecweb_root_user_must_change_password | bool)
+                and '--no-must-change-password' in _miarecweb_create_root_user_help.stdout
+              )
+              else []
+            )
+          }}
+      register: _miarecweb_create_root_user
+      changed_when: "'User already exists' not in _miarecweb_create_root_user.stdout"
+      no_log: true
+
+  rescue:
+    - name: Fail with the error message of miarec-create-root-user
+      fail:
+        msg: >-
+          miarec-create-root-user failed:
+          {{
+            _miarecweb_create_root_user.stderr | default(_miarecweb_create_root_user.msg | default(''), true)
+            | replace(miarecweb_root_user_password | string, '********')
+          }}
+
+- name: Warn that this MiaRec Web version can't force a password change
+  debug:
+    msg: >-
+      WARNING: The administrator '{{ miarecweb_root_user_login }}' was created, but isn't required to
+      change the initial password. miarec-create-root-user of MiaRec Web {{ miarecweb_version }}
+      has no option for it, so 'miarecweb_root_user_must_change_password' has no effect.
+      Change the password in the web portal now.
+  when:
+    - _miarecweb_create_root_user is changed
+    - miarecweb_root_user_must_change_password | bool
+    - "'--no-must-change-password' not in _miarecweb_create_root_user_help.stdout"
+  run_once: true

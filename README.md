@@ -30,6 +30,25 @@ Role Variables
 - `miarecweb_install_dir`: The installation directory (default: /opt/miarecweb)
 - `miarecweb_log_dir`: The location of log files (default: /var/log/miarecweb)
 - `miarecweb_secret`: A secret key used for encrypting secrets in the database
+- `miarecweb_root_user_login`: The login of the first administrator (default: empty). See [First administrator](#first-administrator).
+- `miarecweb_root_user_password`: The initial password of the first administrator (default: empty). Keep it in Ansible Vault or in a protected variable file.
+- `miarecweb_root_user_must_change_password`: Require the first administrator to change the password at the first sign-in (default: yes)
+
+### First administrator
+
+On a new system, the page `/create_admin_account` lets anyone who can reach the web portal create the root administrator, until the first user exists. To keep that page closed, set `miarecweb_root_user_login` and `miarecweb_root_user_password`. The role then creates the administrator with the `miarec-create-root-user` command, right after the database upgrade. When both variables are empty, the role creates no user.
+
+``` yaml
+miarecweb_root_user_login: admin
+miarecweb_root_user_password: "{{ vault_miarecweb_root_user_password }}"
+```
+
+- **The password is an initial one.** Keep it in Ansible Vault or in a protected variable file, not in a repository. The role hides the command line and the output of the task (`no_log`). The password is an argument of the command, so other users of the host can see it in the process list while the command runs.
+- **An existing user is never changed.** When a user with this login exists, the role reports no change. It doesn't reset the password, and a new value of `miarecweb_root_user_password` has no effect.
+- **A system that has other users** gets this user as one more root administrator.
+- **The role runs the command on one host of the play**, as it does with the database upgrade.
+- **Forced password change.** With `miarecweb_root_user_must_change_password: true`, the administrator must change the password at the first sign-in. This needs a MiaRec Web version whose `miarec-create-root-user` command has the `--no-must-change-password` option. With an older version, the role creates the user, can't force the change, and prints a warning. Change the password in the web portal right away.
+- **REST API.** A user who must change the password can't use the REST API: every call is answered with a redirect until the password is changed in the web portal. For an account that only automation uses, set `miarecweb_root_user_must_change_password: false`.
 
 Example Playbook
 ----------------

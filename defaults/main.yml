@@ -104,6 +104,31 @@ miarecweb_celery_probe_hosts:
   - ::1
 
 # -----------------------------
+# First administrator
+# -----------------------------
+# On a new system, the page /create_admin_account lets anyone who can reach the
+# web portal create the root administrator, until the first user exists.
+# When the login and the password are set, the role creates the administrator
+# with miarec-create-root-user right after the database upgrade, so the page
+# is never open. Leave both empty to create the administrator on that page.
+# - The password is an initial one. Keep it in Ansible Vault or in a protected
+#   variable file, not in a repository.
+# - A user with this login is never changed: the role doesn't reset the
+#   password, and a new value of the password variable has no effect.
+# - On a system that has other users, the role adds this user as one more
+#   root administrator.
+miarecweb_root_user_login: ""
+miarecweb_root_user_password: ""
+# Whether the administrator must change the password at the first sign-in.
+# - MiaRec Web versions whose miarec-create-root-user has no
+#   --no-must-change-password option can't force the change. With them, the
+#   role creates the user, and prints a warning.
+# - A user who must change the password can't use the REST API until the
+#   password is changed in the web portal. Set it to false for an account
+#   that only automation uses.
+miarecweb_root_user_must_change_password: true
+
+# -----------------------------
 # mod_wsgi settings
 # -----------------------------
 # A version of mod_wsgi module 
