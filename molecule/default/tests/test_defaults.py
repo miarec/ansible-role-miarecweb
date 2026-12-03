@@ -127,6 +127,13 @@ def test_create_admin_account_page_is_closed(host):
     assert status == 403, f"The setup page answered {status}"
 
 
+def test_setup_page_is_turned_off_in_production_ini(host):
+    """The role creates the first administrator in this scenario, so it turns the setup page off, on one line."""
+    ini = configparser.RawConfigParser()
+    ini.read_string(host.file("/opt/miarecweb/current/production.ini").content_string)
+    assert ini.get("app:main", "miarec.create_admin_account_enabled") == "false"
+
+
 def test_create_root_user_command_finds_the_administrator(host):
     """A second run of the command for the same login changes nothing."""
     result = host.run(

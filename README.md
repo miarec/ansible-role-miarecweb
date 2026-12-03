@@ -34,6 +34,7 @@ Role Variables
 - `miarecweb_root_user_login`: The login of the first administrator (default: empty). See [First administrator](#first-administrator).
 - `miarecweb_root_user_password`: The initial password of the first administrator (default: empty). Keep it in Ansible Vault or in a protected variable file.
 - `miarecweb_root_user_must_change_password`: Require the first administrator to change the password at the first sign-in (default: yes)
+- `miarecweb_create_admin_account_enabled`: Whether the page `/create_admin_account` can create the first administrator (default: no when the role creates the first administrator, yes otherwise). See [Setup page](#setup-page).
 
 ### Health check rate limit
 
@@ -72,6 +73,28 @@ miarecweb_root_user_password: "{{ vault_miarecweb_root_user_password }}"
 - **The role runs the command on one host of the play**, as it does with the database upgrade.
 - **Forced password change.** With `miarecweb_root_user_must_change_password: true`, the administrator must change the password at the first sign-in. This needs a MiaRec Web version whose `miarec-create-root-user` command has the `--no-must-change-password` option. With an older version, the role creates the user, can't force the change, and prints a warning. Change the password in the web portal right away.
 - **REST API.** A user who must change the password can't use the REST API: every call is answered with a redirect until the password is changed in the web portal. For an account that only automation uses, set `miarecweb_root_user_must_change_password: false`.
+- **The setup page is turned off.** When the role creates the first administrator, it also turns the page off in `production.ini`. See [Setup page](#setup-page).
+
+### Setup page
+
+The page `/create_admin_account` is open whenever the system has no user. That is so on a new system, and again when the last user of a system in use is deleted. The first visitor then becomes the root administrator.
+
+`miarecweb_create_admin_account_enabled` turns the page on or off. The role writes the value to the `miarec.create_admin_account_enabled` setting in `production.ini`, and reloads Apache when the line changes.
+
+| `miarecweb_root_user_login` and `miarecweb_root_user_password` | Default of the variable | What the role writes |
+|---|---|---|
+| Set: the role creates the first administrator | `false` | `miarec.create_admin_account_enabled = false` |
+| Empty: the first administrator is created on the page | `true` | `miarec.create_admin_account_enabled = true` |
+
+- **With `false`,** the page answers 403 to every request, also when the system has no user. The sign-in page then says that an operator must create the first administrator on the server. A system that loses its last user stays locked until an operator runs `miarec-create-root-user` on the web host:
+
+  ``` bash
+  /opt/miarecweb/current/pyenv/bin/miarec-create-root-user --user admin --password INITIAL_PASSWORD
+  ```
+
+- **The command works whatever the value is.** The role's own task that creates the first administrator isn't affected.
+- **To override the default,** set the variable. For example, set it to `false` without the two variables above when an operator creates the first administrator with the command by hand. Set it to `true` to keep the page as it was before the variable existed.
+- **Older MiaRec Web versions** don't know the setting and ignore the line: they read only the settings that they know. With them, the page is closed only while a user exists, whatever the variable holds. The variable takes effect with a release of miarecweb that has the setting.
 
 Example Playbook
 ----------------

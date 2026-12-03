@@ -316,6 +316,19 @@
       notify:
         - reload apache
 
+# A release that has the setting ships it in the sample file, and the task
+# replaces that line. For another release, the task adds the line to the
+# application's section, where the release ignores it.
+# Only the web application reads the setting, so Celery isn't reloaded.
+- name: Configure the setup page /create_admin_account in production.ini
+  lineinfile:
+    dest: "{{ ansible_facts['deploy_helper']['new_release_path'] }}/production.ini"
+    regexp: '^miarec\.create_admin_account_enabled[ \t]*='
+    line: "miarec.create_admin_account_enabled = {{ miarecweb_create_admin_account_enabled | bool | ternary('true', 'false') }}"
+    insertafter: '^\[app:main\]'
+  notify:
+    - reload apache
+
 - name: Configure secrets in production.ini file
   lineinfile:
     dest: "{{ ansible_facts['deploy_helper']['new_release_path'] }}/production.ini"

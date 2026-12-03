@@ -145,6 +145,19 @@ miarecweb_root_user_password: ""
 #   password is changed in the web portal. Set it to false for an account
 #   that only automation uses.
 miarecweb_root_user_must_change_password: true
+# Whether the page /create_admin_account can create the first administrator.
+# The role writes the value to the miarec.create_admin_account_enabled setting
+# in production.ini.
+# - The default is false when the role creates the first administrator (the
+#   login and the password above are set), and true otherwise, so that an
+#   installation that uses the page keeps it. Set it to override the default.
+# - Why false: the page is open whenever the system has no user, also when the
+#   last user of a system in use is deleted. With false, the page answers 403
+#   in that case too, and the system stays locked until an operator runs
+#   miarec-create-root-user on the server.
+# - MiaRec Web versions without the setting ignore it. With them, the page is
+#   closed only while a user exists.
+miarecweb_create_admin_account_enabled: "{{ not (miarecweb_root_user_login is truthy and miarecweb_root_user_password is truthy) }}"
 
 # -----------------------------
 # mod_wsgi settings

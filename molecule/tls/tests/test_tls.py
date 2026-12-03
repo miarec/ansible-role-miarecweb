@@ -1,3 +1,4 @@
+import configparser
 import json
 import os
 import testinfra.utils.ansible_runner
@@ -226,6 +227,13 @@ def test_create_admin_account_page_is_open_without_the_variables(host):
     result = host.run("curl -sk -o /dev/null -w '%{http_code}' https://localhost/create_admin_account")
     assert result.rc == 0, f"curl failed: {result.stderr}"
     assert result.stdout == "200", f"The setup page answered {result.stdout}"
+
+
+def test_setup_page_stays_on_in_production_ini(host):
+    """This scenario sets no login and no password, so the role keeps the setup page on, on one line."""
+    ini = configparser.RawConfigParser()
+    ini.read_string(host.file("/opt/miarecweb/current/production.ini").content_string)
+    assert ini.get("app:main", "miarec.create_admin_account_enabled") == "true"
 
 
 def test_health_rate_limit_exempt_networks_is_not_written(host):
