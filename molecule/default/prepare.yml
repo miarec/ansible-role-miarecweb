@@ -8,8 +8,25 @@
       set_fact:
         python_version: "{{ lookup('env', 'PYTHON_VERSION') }}"
 
+    - include_tasks: tasks/python.yml
+    - include_tasks: tasks/postgresql.yml
+    - include_tasks: tasks/redis.yml
+    - include_tasks: tasks/apache.yml
+
+    # The log rotation test runs logrotate, which isn't in every test image.
+    - name: Install logrotate
+      package:
+        name: logrotate
+        state: present
+
     # Without /etc/localtime, MiaRec Web can't tell the time zone of the host, and
-    # answers 500 to every request of a signed-in user. The rhel9 image has no such file.
+    # answers 500 to every request of a signed-in user. The rhel9 image has no such
+    # file. The tasks come last, because some images get the file with the packages above.
+    - name: Install the time zone data
+      package:
+        name: tzdata
+        state: present
+
     - name: Check whether the image has a time zone
       stat:
         path: /etc/localtime
@@ -21,14 +38,3 @@
         dest: /etc/localtime
         state: link
       when: not _localtime.stat.exists
-
-    - include_tasks: tasks/python.yml
-    - include_tasks: tasks/postgresql.yml
-    - include_tasks: tasks/redis.yml
-    - include_tasks: tasks/apache.yml
-
-    # The log rotation test runs logrotate, which isn't in every test image.
-    - name: Install logrotate
-      package:
-        name: logrotate
-        state: present
