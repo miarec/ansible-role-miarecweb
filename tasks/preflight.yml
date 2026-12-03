@@ -24,6 +24,29 @@
   when:
     - miarecweb_secret is search("%") or miarecweb_db_password is search("%")
 
+# MiaRec Web separates the networks with spaces. It doesn't start when the
+# setting has a comma in it, and an entry with a space would become two networks.
+- name: Check miarecweb_health_rate_limit_exempt_networks
+  assert:
+    that:
+      - miarecweb_health_rate_limit_exempt_networks is not string
+      - miarecweb_health_rate_limit_exempt_networks is not mapping
+      - miarecweb_health_rate_limit_exempt_networks is iterable
+      - miarecweb_health_rate_limit_exempt_networks | map('string') | select('search', '[,\\s]') | list | length == 0
+    fail_msg: >-
+      'miarecweb_health_rate_limit_exempt_networks' must be a list with one network in CIDR notation
+      per entry, such as ['10.1.0.0/24', '10.1.1.0/24']. An entry can't contain a comma or a space.
+  when: miarecweb_health_rate_limit_exempt_networks is not none
+
+# A login without a password, or the reverse, would leave the page
+# /create_admin_account open without a word.
+- name: Check that the first administrator has both a login and a password
+  fail:
+    msg: >-
+      Set both 'miarecweb_root_user_login' and 'miarecweb_root_user_password',
+      or leave both empty.
+  when: (miarecweb_root_user_login is truthy) != (miarecweb_root_user_password is truthy)
+
 # ---------------------------------------------
 # Validate TLS configuration requirements
 # When TLS is enabled with client certificates, the celery user

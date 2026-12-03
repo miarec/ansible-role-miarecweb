@@ -46,3 +46,9 @@
 
     - name: Include Apache installation tasks
       include_tasks: tasks/apache.yml
+
+    # The log rotation test runs logrotate, which isn't in every test image.
+    - name: Install logrotate
+      package:
+        name: logrotate
+        state: present

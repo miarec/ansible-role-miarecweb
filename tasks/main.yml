@@ -64,6 +64,15 @@
   become: true
 
 # --------------------------------------------------
+# Create the first administrator (optional)
+# Runs after the database layout upgrade, because the command needs the
+# layout of this release.
+# --------------------------------------------------
+- import_tasks: create_root_user.yml
+  when: miarecweb_root_user_login is truthy and miarecweb_root_user_password is truthy
+  become: true
+
+# --------------------------------------------------
 # Configure apache web server
 # --------------------------------------------------
 - import_tasks: apache.yml

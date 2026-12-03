@@ -104,6 +104,62 @@ miarecweb_celery_probe_hosts:
   - ::1
 
 # -----------------------------
+# Health check rate limit
+# -----------------------------
+# Networks (CIDR) whose requests to /health and /health/ready aren't
+# rate-limited and aren't counted, for example the subnets of a load balancer
+# that checks the web servers. Loopback is always exempt.
+# - Not set (the default, null): the role doesn't write the setting, and
+#   MiaRec Web exempts 172.16.0.0/12, the range of Docker bridge networks.
+# - A list: it replaces 172.16.0.0/12. List that network too to keep it exempt.
+# - An empty list ([]): only loopback is exempt.
+# MiaRec Web doesn't start when an entry isn't a network, such as 10.1.0.5/24.
+# MiaRec Web versions without the setting ignore it.
+# Example:
+#   miarecweb_health_rate_limit_exempt_networks:
+#     - 10.1.0.0/24
+#     - 10.1.1.0/24
+miarecweb_health_rate_limit_exempt_networks:
+
+# -----------------------------
+# First administrator
+# -----------------------------
+# On a new system, the page /create_admin_account lets anyone who can reach the
+# web portal create the root administrator, until the first user exists.
+# When the login and the password are set, the role creates the administrator
+# with miarec-create-root-user right after the database upgrade, so the page
+# is never open. Leave both empty to create the administrator on that page.
+# - The password is an initial one. Keep it in Ansible Vault or in a protected
+#   variable file, not in a repository.
+# - A user with this login is never changed: the role doesn't reset the
+#   password, and a new value of the password variable has no effect.
+# - On a system that has other users, the role adds this user as one more
+#   root administrator.
+miarecweb_root_user_login: ""
+miarecweb_root_user_password: ""
+# Whether the administrator must change the password at the first sign-in.
+# - MiaRec Web versions whose miarec-create-root-user has no
+#   --no-must-change-password option can't force the change. With them, the
+#   role creates the user, and prints a warning.
+# - A user who must change the password can't use the REST API until the
+#   password is changed in the web portal. Set it to false for an account
+#   that only automation uses.
+miarecweb_root_user_must_change_password: true
+# Whether the page /create_admin_account can create the first administrator.
+# The role writes the value to the miarec.create_admin_account_enabled setting
+# in production.ini.
+# - The default is false when the role creates the first administrator (the
+#   login and the password above are set), and true otherwise, so that an
+#   installation that uses the page keeps it. Set it to override the default.
+# - Why false: the page is open whenever the system has no user, also when the
+#   last user of a system in use is deleted. With false, the page answers 403
+#   in that case too, and the system stays locked until an operator runs
+#   miarec-create-root-user on the server.
+# - MiaRec Web versions without the setting ignore it. With them, the page is
+#   closed only while a user exists.
+miarecweb_create_admin_account_enabled: "{{ not (miarecweb_root_user_login is truthy and miarecweb_root_user_password is truthy) }}"
+
+# -----------------------------
 # mod_wsgi settings
 # -----------------------------
 # A version of mod_wsgi module 

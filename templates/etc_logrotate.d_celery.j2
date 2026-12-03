@@ -1,11 +1,18 @@
 # {{ ansible_managed }}
 
+# logrotate renames the log file and creates a new one. It sends no signal:
+# Celery checks the file at the log's path before each line that it writes,
+# and opens the new file. Don't use copytruncate here. It loses the lines
+# that are written between the copy and the truncation.
+# The new file gets the mode of the old one, and the user and group of the
+# Celery services.
+
 {{ miarecweb_celery_log_dir }}/*.log {
     missingok
     notifempty
     compress
     delaycompress
-    copytruncate
+    create {{ miarecweb_celery_user }} {{ miarecweb_celery_group }}
     daily
     dateext
     rotate 7

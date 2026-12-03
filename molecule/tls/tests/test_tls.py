@@ -1,3 +1,4 @@
+import configparser
 import json
 import os
 import testinfra.utils.ansible_runner
@@ -219,3 +220,30 @@ def test_alembic_with_tls(host):
     assert result.rc == 0, f"Alembic failed to connect with TLS: {result.stderr}"
     assert "(head)" in result.stdout or "head" in result.stdout.lower(), \
         f"Database not at head revision: {result.stdout}"
+
+
+def test_create_admin_account_page_is_open_without_the_variables(host):
+    """This scenario sets no login and no password, so the role creates no user and the setup page stays open."""
+    result = host.run("curl -sk -o /dev/null -w '%{http_code}' https://localhost/create_admin_account")
+    assert result.rc == 0, f"curl failed: {result.stderr}"
+    assert result.stdout == "200", f"The setup page answered {result.stdout}"
+
+
+def test_setup_page_stays_on_in_production_ini(host):
+    """This scenario sets no login and no password, so the role keeps the setup page on, on one line."""
+    ini = configparser.RawConfigParser()
+    ini.read_string(host.file("/opt/miarecweb/current/production.ini").content_string)
+    assert ini.get("app:main", "miarec.create_admin_account_enabled") == "true"
+
+
+def test_health_rate_limit_exempt_networks_is_not_written(host):
+    """This scenario doesn't set the variable, so the role leaves the setting as the sample file has it, or absent."""
+    def setting(path):
+        return [
+            line for line in host.file(path).content_string.splitlines()
+            if line.startswith("health.rate_limit.exempt_networks")
+        ]
+
+    assert setting("/opt/miarecweb/current/production.ini") == setting(
+        "/opt/miarecweb/current/app/production.ini.sample"
+    )

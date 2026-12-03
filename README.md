@@ -30,6 +30,71 @@ Role Variables
 - `miarecweb_install_dir`: The installation directory (default: /opt/miarecweb)
 - `miarecweb_log_dir`: The location of log files (default: /var/log/miarecweb)
 - `miarecweb_secret`: A secret key used for encrypting secrets in the database
+- `miarecweb_health_rate_limit_exempt_networks`: The networks whose requests to `/health` and `/health/ready` aren't rate-limited (default: not set). See [Health check rate limit](#health-check-rate-limit).
+- `miarecweb_root_user_login`: The login of the first administrator (default: empty). See [First administrator](#first-administrator).
+- `miarecweb_root_user_password`: The initial password of the first administrator (default: empty). Keep it in Ansible Vault or in a protected variable file.
+- `miarecweb_root_user_must_change_password`: Require the first administrator to change the password at the first sign-in (default: yes)
+- `miarecweb_create_admin_account_enabled`: Whether the page `/create_admin_account` can create the first administrator (default: no when the role creates the first administrator, yes otherwise). See [Setup page](#setup-page).
+
+### Health check rate limit
+
+MiaRec Web limits the requests to `/health` and `/health/ready`, per client address and in total. The total is shared by all web servers of a cluster. A load balancer checks every web server from each of its nodes, so its checks alone can pass the limit, and the load balancer then marks healthy servers as unhealthy. To keep the checks out of the limit, list the networks that they come from in `miarecweb_health_rate_limit_exempt_networks`:
+
+``` yaml
+miarecweb_health_rate_limit_exempt_networks:
+  - 10.1.0.0/24
+  - 10.1.1.0/24
+```
+
+The role writes the list to the `health.rate_limit.exempt_networks` setting in `production.ini`. Requests from loopback addresses are always exempt.
+
+| Value | What the role writes | Exempt networks |
+|-------|----------------------|-----------------|
+| Not set (the default) | Nothing | Loopback and `172.16.0.0/12`, the range of Docker bridge networks |
+| A list of networks | The list | Loopback and the listed networks. The list replaces `172.16.0.0/12`, so list that network too to keep it exempt. |
+| An empty list (`[]`) | An empty value | Loopback only |
+
+- **Entries:** one IPv4 or IPv6 network in CIDR notation per entry. The role fails when the variable isn't a list, or when an entry contains a comma or a space. MiaRec Web checks the rest: it doesn't start when an entry isn't a network. An address with host bits set, such as `10.1.0.5/24`, isn't a network.
+- **Keep the list narrow.** Every request to these two addresses from a listed network skips the limit.
+- **Older MiaRec Web versions** don't know the setting and ignore the line: they read only the settings that they know. They exempt loopback and `172.16.0.0/12`, whatever the variable holds.
+
+### First administrator
+
+On a new system, the page `/create_admin_account` lets anyone who can reach the web portal create the root administrator, until the first user exists. To keep that page closed, set `miarecweb_root_user_login` and `miarecweb_root_user_password`. The role then creates the administrator with the `miarec-create-root-user` command, right after the database upgrade. When both variables are empty, the role creates no user.
+
+``` yaml
+miarecweb_root_user_login: admin
+miarecweb_root_user_password: "{{ vault_miarecweb_root_user_password }}"
+```
+
+- **The password is an initial one.** Keep it in Ansible Vault or in a protected variable file, not in a repository. The role hides the command line and the output of the task (`no_log`). The password is an argument of the command, so other users of the host can see it in the process list while the command runs.
+- **An existing user is never changed.** When a user with this login exists, the role reports no change. It doesn't reset the password, and a new value of `miarecweb_root_user_password` has no effect.
+- **A system that has other users** gets this user as one more root administrator.
+- **The role runs the command on one host of the play**, as it does with the database upgrade.
+- **Forced password change.** With `miarecweb_root_user_must_change_password: true`, the administrator must change the password at the first sign-in. This needs a MiaRec Web version whose `miarec-create-root-user` command has the `--no-must-change-password` option. With an older version, the role creates the user, can't force the change, and prints a warning. Change the password in the web portal right away.
+- **REST API.** A user who must change the password can't use the REST API: every call is answered with a redirect until the password is changed in the web portal. For an account that only automation uses, set `miarecweb_root_user_must_change_password: false`.
+- **The setup page is turned off.** When the role creates the first administrator, it also turns the page off in `production.ini`. See [Setup page](#setup-page).
+
+### Setup page
+
+The page `/create_admin_account` is open whenever the system has no user. That is so on a new system, and again when the last user of a system in use is deleted. The first visitor then becomes the root administrator.
+
+`miarecweb_create_admin_account_enabled` turns the page on or off. The role writes the value to the `miarec.create_admin_account_enabled` setting in `production.ini`, and reloads Apache when the line changes.
+
+| `miarecweb_root_user_login` and `miarecweb_root_user_password` | Default of the variable | What the role writes |
+|---|---|---|
+| Set: the role creates the first administrator | `false` | `miarec.create_admin_account_enabled = false` |
+| Empty: the first administrator is created on the page | `true` | `miarec.create_admin_account_enabled = true` |
+
+- **With `false`,** the page answers 403 to every request, also when the system has no user. The sign-in page then says that an operator must create the first administrator on the server. A system that loses its last user stays locked until an operator runs `miarec-create-root-user` on the web host:
+
+  ``` bash
+  /opt/miarecweb/current/pyenv/bin/miarec-create-root-user --user admin --password INITIAL_PASSWORD
+  ```
+
+- **The command works whatever the value is.** The role's own task that creates the first administrator isn't affected.
+- **To override the default,** set the variable. For example, set it to `false` without the two variables above when an operator creates the first administrator with the command by hand. Set it to `true` to keep the page as it was before the variable existed.
+- **Older MiaRec Web versions** don't know the setting and ignore the line: they read only the settings that they know. With them, the page is closed only while a user exists, whatever the variable holds. The variable takes effect with a release of miarecweb that has the setting.
 
 Example Playbook
 ----------------
