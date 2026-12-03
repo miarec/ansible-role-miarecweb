@@ -42,6 +42,9 @@ verifier:
   options:
     s: true
     verbose: true
+  # The log rotation test of the default scenario, for a worker that doesn't run as root.
+  additional_files_or_dirs:
+    - ../../default/tests/test_celery_logrotate.py
 
 scenario:
   name: tls
