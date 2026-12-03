@@ -8,6 +8,20 @@
       set_fact:
         python_version: "{{ lookup('env', 'PYTHON_VERSION') }}"
 
+    # Without /etc/localtime, MiaRec Web can't tell the time zone of the host, and
+    # answers 500 to every request of a signed-in user. The rhel9 image has no such file.
+    - name: Check whether the image has a time zone
+      stat:
+        path: /etc/localtime
+      register: _localtime
+
+    - name: Set the time zone to UTC
+      file:
+        src: /usr/share/zoneinfo/UTC
+        dest: /etc/localtime
+        state: link
+      when: not _localtime.stat.exists
+
     - include_tasks: tasks/python.yml
     - include_tasks: tasks/postgresql.yml
     - include_tasks: tasks/redis.yml
