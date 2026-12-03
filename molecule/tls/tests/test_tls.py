@@ -226,3 +226,16 @@ def test_create_admin_account_page_is_open_without_the_variables(host):
     result = host.run("curl -sk -o /dev/null -w '%{http_code}' https://localhost/create_admin_account")
     assert result.rc == 0, f"curl failed: {result.stderr}"
     assert result.stdout == "200", f"The setup page answered {result.stdout}"
+
+
+def test_health_rate_limit_exempt_networks_is_not_written(host):
+    """This scenario doesn't set the variable, so the role leaves the setting as the sample file has it, or absent."""
+    def setting(path):
+        return [
+            line for line in host.file(path).content_string.splitlines()
+            if line.startswith("health.rate_limit.exempt_networks")
+        ]
+
+    assert setting("/opt/miarecweb/current/production.ini") == setting(
+        "/opt/miarecweb/current/app/production.ini.sample"
+    )

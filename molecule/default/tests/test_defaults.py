@@ -1,3 +1,4 @@
+import configparser
 import json
 import os
 import testinfra.utils.ansible_runner
@@ -94,6 +95,13 @@ def test_health_endpoint(host):
     assert payload.get("status") == "ok", f"Unexpected overall status: {payload}"
     assert payload.get("postgresql") == "ok", f"Unexpected PostgreSQL status: {payload}"
     assert payload.get("redis") == "ok", f"Unexpected Redis status: {payload}"
+
+
+def test_health_rate_limit_exempt_networks(host):
+    """The list of converge.yml is in the application's section of production.ini, on one line."""
+    ini = configparser.RawConfigParser()
+    ini.read_string(host.file("/opt/miarecweb/current/production.ini").content_string)
+    assert ini.get("app:main", "health.rate_limit.exempt_networks") == "10.1.0.0/24 2001:db8:1::/64"
 
 
 def http_get(host, url, user=None, password=None):

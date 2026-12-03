@@ -286,6 +286,36 @@
   notify:
     - reload apache
 
+# The role writes the setting only when the variable is set. Without the line,
+# MiaRec Web exempts loopback and 172.16.0.0/12, and an empty value means
+# loopback only, so "not set" and "empty" must stay apart.
+# Releases without the setting ignore the line.
+- name: Configure the networks exempt from the health check rate limit
+  when: miarecweb_health_rate_limit_exempt_networks is not none
+  vars:
+    _health_exempt_networks_line: "{{ ('health.rate_limit.exempt_networks = ' ~ (miarecweb_health_rate_limit_exempt_networks | join(' '))) | trim }}"
+  block:
+    # A release that has the setting ships it in the sample file. The value can
+    # continue on indented lines, so replace the option together with them.
+    - name: Replace health.rate_limit.exempt_networks in production.ini
+      replace:
+        dest: "{{ ansible_facts['deploy_helper']['new_release_path'] }}/production.ini"
+        regexp: '^health\.rate_limit\.exempt_networks[ \t]*=.*(?:\n[ \t]+\S.*)*$'
+        replace: "{{ _health_exempt_networks_line }}"
+      notify:
+        - reload apache
+
+    # Add the line when the sample file has none. Otherwise, the task above
+    # has written it, and this task changes nothing.
+    - name: Add health.rate_limit.exempt_networks to production.ini
+      lineinfile:
+        dest: "{{ ansible_facts['deploy_helper']['new_release_path'] }}/production.ini"
+        regexp: '^health\.rate_limit\.exempt_networks[ \t]*='
+        line: "{{ _health_exempt_networks_line }}"
+        insertafter: '^\[app:main\]'
+      notify:
+        - reload apache
+
 - name: Configure secrets in production.ini file
   lineinfile:
     dest: "{{ ansible_facts['deploy_helper']['new_release_path'] }}/production.ini"

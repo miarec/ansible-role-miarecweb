@@ -104,6 +104,24 @@ miarecweb_celery_probe_hosts:
   - ::1
 
 # -----------------------------
+# Health check rate limit
+# -----------------------------
+# Networks (CIDR) whose requests to /health and /health/ready aren't
+# rate-limited and aren't counted, for example the subnets of a load balancer
+# that checks the web servers. Loopback is always exempt.
+# - Not set (the default, null): the role doesn't write the setting, and
+#   MiaRec Web exempts 172.16.0.0/12, the range of Docker bridge networks.
+# - A list: it replaces 172.16.0.0/12. List that network too to keep it exempt.
+# - An empty list ([]): only loopback is exempt.
+# MiaRec Web doesn't start when an entry isn't a network, such as 10.1.0.5/24.
+# MiaRec Web versions without the setting ignore it.
+# Example:
+#   miarecweb_health_rate_limit_exempt_networks:
+#     - 10.1.0.0/24
+#     - 10.1.1.0/24
+miarecweb_health_rate_limit_exempt_networks:
+
+# -----------------------------
 # First administrator
 # -----------------------------
 # On a new system, the page /create_admin_account lets anyone who can reach the

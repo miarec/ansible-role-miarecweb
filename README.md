@@ -30,9 +30,32 @@ Role Variables
 - `miarecweb_install_dir`: The installation directory (default: /opt/miarecweb)
 - `miarecweb_log_dir`: The location of log files (default: /var/log/miarecweb)
 - `miarecweb_secret`: A secret key used for encrypting secrets in the database
+- `miarecweb_health_rate_limit_exempt_networks`: The networks whose requests to `/health` and `/health/ready` aren't rate-limited (default: not set). See [Health check rate limit](#health-check-rate-limit).
 - `miarecweb_root_user_login`: The login of the first administrator (default: empty). See [First administrator](#first-administrator).
 - `miarecweb_root_user_password`: The initial password of the first administrator (default: empty). Keep it in Ansible Vault or in a protected variable file.
 - `miarecweb_root_user_must_change_password`: Require the first administrator to change the password at the first sign-in (default: yes)
+
+### Health check rate limit
+
+MiaRec Web limits the requests to `/health` and `/health/ready`, per client address and in total. The total is shared by all web servers of a cluster. A load balancer checks every web server from each of its nodes, so its checks alone can pass the limit, and the load balancer then marks healthy servers as unhealthy. To keep the checks out of the limit, list the networks that they come from in `miarecweb_health_rate_limit_exempt_networks`:
+
+``` yaml
+miarecweb_health_rate_limit_exempt_networks:
+  - 10.1.0.0/24
+  - 10.1.1.0/24
+```
+
+The role writes the list to the `health.rate_limit.exempt_networks` setting in `production.ini`. Requests from loopback addresses are always exempt.
+
+| Value | What the role writes | Exempt networks |
+|-------|----------------------|-----------------|
+| Not set (the default) | Nothing | Loopback and `172.16.0.0/12`, the range of Docker bridge networks |
+| A list of networks | The list | Loopback and the listed networks. The list replaces `172.16.0.0/12`, so list that network too to keep it exempt. |
+| An empty list (`[]`) | An empty value | Loopback only |
+
+- **Entries:** one IPv4 or IPv6 network in CIDR notation per entry. The role fails when the variable isn't a list, or when an entry contains a comma or a space. MiaRec Web checks the rest: it doesn't start when an entry isn't a network. An address with host bits set, such as `10.1.0.5/24`, isn't a network.
+- **Keep the list narrow.** Every request to these two addresses from a listed network skips the limit.
+- **Older MiaRec Web versions** don't know the setting and ignore the line: they read only the settings that they know. They exempt loopback and `172.16.0.0/12`, whatever the variable holds.
 
 ### First administrator
 
